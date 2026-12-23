@@ -361,6 +361,12 @@ class PipelineEngine:
         original_shape = df.shape
         df = df.copy()
 
+        # Measure missing ratios before filling gaps.
+        if "max_missing_ratio" in config:
+            threshold = config["max_missing_ratio"]
+            cols_to_drop = [col for col in df.columns if df[col].isnull().mean() > threshold]
+            df = df.drop(columns=cols_to_drop)
+
         # Handle missing values
         if config.get("handle_missing", True):
             strategy = config.get("missing_strategy", "mean")
@@ -397,12 +403,6 @@ class PipelineEngine:
         # Remove duplicates
         if config.get("remove_duplicates", False):
             df = df.drop_duplicates()
-
-        # Drop columns with too many missing values
-        if "max_missing_ratio" in config:
-            threshold = config["max_missing_ratio"]
-            cols_to_drop = [col for col in df.columns if df[col].isnull().mean() > threshold]
-            df = df.drop(columns=cols_to_drop)
 
         context["df"] = df
 

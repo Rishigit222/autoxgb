@@ -89,3 +89,28 @@ def test_missing_strategy_fills_numeric_gap(tmp_path, strategy, expected):
 def test_disabled_missing_handling_ignores_strategy(tmp_path):
     result = preprocess(tmp_path, [1.0, None], handle_missing=False, missing_strategy="meen")
     assert pd.isna(result.iloc[1])
+
+
+@pytest.mark.parametrize("handle_missing", [True, False])
+def test_missing_ratio_drops_only_columns_above_threshold(tmp_path, handle_missing):
+    df = pd.DataFrame(
+        {
+            "a": [1.0, None, None, None],
+            "b": [1.0, 2.0, 3.0, 4.0],
+            "at_threshold": [1.0, None, 3.0, None],
+        }
+    )
+    context = {"df": df}
+    step = PipelineStep(
+        id="prep",
+        name="prep",
+        step_type=StepType.PREPROCESS,
+        config={"max_missing_ratio": 0.5, "handle_missing": handle_missing},
+    )
+    result = PipelineEngine(output_dir=str(tmp_path))._handle_preprocess(step, context)
+
+    assert result["columns_removed"] == 1
+    expected = df[["b", "at_threshold"]]
+    if handle_missing:
+        expected = expected.fillna(2.0)
+    pd.testing.assert_frame_equal(context["df"], expected)
