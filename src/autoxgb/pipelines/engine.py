@@ -364,6 +364,10 @@ class PipelineEngine:
         # Handle missing values
         if config.get("handle_missing", True):
             strategy = config.get("missing_strategy", "mean")
+            if strategy not in ("mean", "median", "zero"):
+                raise ValueError(
+                    f"Unknown missing_strategy {strategy!r}. Use one of: mean, median, zero."
+                )
 
             for col in df.columns:
                 if df[col].isnull().any():

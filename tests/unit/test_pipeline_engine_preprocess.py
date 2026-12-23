@@ -1,9 +1,10 @@
-"""PipelineEngine preprocess steps leave the caller's DataFrame alone."""
+"""PipelineEngine preprocess steps and missing-value handling."""
 
 import warnings
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from autoxgb.pipelines.engine import PipelineEngine
 from autoxgb.pipelines.models import PipelineStep, StepType
@@ -41,3 +42,27 @@ def test_preprocess_fills_without_a_future_warning(tmp_path):
 
     assert context["df"]["a"].tolist() == [1.0, 2.0, 3.0]
     assert context["df"]["b"].tolist() == ["x", "x", "x"]
+
+
+def preprocess(tmp_path, values, **config):
+    step = PipelineStep(id="prep", name="prep", step_type=StepType.PREPROCESS, config=config)
+    context = {"df": pd.DataFrame({"a": values})}
+    PipelineEngine(output_dir=str(tmp_path))._handle_preprocess(step, context)
+    return context["df"]["a"]
+
+
+@pytest.mark.parametrize("values", [[1.0, None, 3.0], [1.0, 2.0, 3.0]])
+def test_unknown_missing_strategy_raises_even_without_gaps(tmp_path, values):
+    with pytest.raises(ValueError, match="Unknown missing_strategy 'meen'"):
+        preprocess(tmp_path, values, missing_strategy="meen")
+
+
+@pytest.mark.parametrize("strategy, expected", [("mean", 4.0), ("median", 2.0), ("zero", 0.0)])
+def test_missing_strategy_fills_numeric_gap(tmp_path, strategy, expected):
+    result = preprocess(tmp_path, [1.0, None, 2.0, 9.0], missing_strategy=strategy)
+    assert result.tolist() == [1.0, expected, 2.0, 9.0]
+
+
+def test_disabled_missing_handling_ignores_strategy(tmp_path):
+    result = preprocess(tmp_path, [1.0, None], handle_missing=False, missing_strategy="meen")
+    assert pd.isna(result.iloc[1])
