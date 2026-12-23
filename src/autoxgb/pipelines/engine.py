@@ -371,11 +371,14 @@ class PipelineEngine:
 
             for col in df.columns:
                 if df[col].isnull().any():
-                    if df[col].dtype in ["float64", "int64"]:
+                    dtype = df[col].dtype
+                    is_bool = pd.api.types.is_bool_dtype(dtype)
+                    if not is_bool and pd.api.types.is_numeric_dtype(dtype):
                         if strategy == "mean":
                             df[col] = df[col].fillna(df[col].mean())
                         elif strategy == "median":
-                            df[col] = df[col].fillna(df[col].median())
+                            # Avoid pandas overflowing on masked Int32 values on Windows.
+                            df[col] = df[col].fillna(df[col].dropna().median())
                         elif strategy == "zero":
                             df[col] = df[col].fillna(0)
                     else:

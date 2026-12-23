@@ -51,6 +51,21 @@ def preprocess(tmp_path, values, **config):
     return context["df"]["a"]
 
 
+@pytest.mark.parametrize("dtype", ["float32", "Int32", "Int64", "Float64"])
+@pytest.mark.parametrize("strategy, expected", [("mean", 4), ("median", 3), ("zero", 0)])
+def test_numeric_columns_use_requested_fill(tmp_path, dtype, strategy, expected):
+    # Nullable integers support gaps, and the mode (1) differs from every fill.
+    values = pd.Series([1, 1, 3, 5, 10, None], dtype=dtype)
+    result = preprocess(tmp_path, values, missing_strategy=strategy)
+    assert result.iloc[-1] == expected
+
+
+def test_boolean_column_uses_mode(tmp_path):
+    values = pd.Series([True, False, True, None], dtype="boolean")
+    result = preprocess(tmp_path, values, missing_strategy="mean")
+    assert result.tolist() == [True, False, True, True]
+
+
 @pytest.mark.parametrize("values", [[1.0, None, 3.0], [1.0, 2.0, 3.0]])
 def test_unknown_missing_strategy_raises_even_without_gaps(tmp_path, values):
     with pytest.raises(ValueError, match="Unknown missing_strategy 'meen'"):

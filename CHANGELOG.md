@@ -185,6 +185,7 @@ package and the command stay `autoxgb`.
   source-map-js). Code is reformatted for black 26's stable style.
 
 ### Fixed
+- `PipelineEngine` preprocess steps fill missing values in `float32`, `int32` and nullable numeric columns with the requested mean, median or zero instead of the mode.
 - `PipelineEngine` preprocess steps reject an unknown `missing_strategy` instead of silently leaving numeric gaps unfilled.
 - `PipelineEngine` preprocess steps no longer change the DataFrame passed in through `context["data"]`, and no longer rely on chained `fillna(inplace=True)`.
 - `PipelineEngine` `load_data` steps match file extensions case-insensitively and accept `.pq` Parquet files (#525).
