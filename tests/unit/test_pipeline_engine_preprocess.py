@@ -60,6 +60,14 @@ def test_numeric_columns_use_requested_fill(tmp_path, dtype, strategy, expected)
     assert result.iloc[-1] == expected
 
 
+@pytest.mark.parametrize("dtype", ["Int32", "Int64"])
+@pytest.mark.parametrize("strategy", ["mean", "median"])
+def test_nullable_integers_keep_fractional_fill(tmp_path, dtype, strategy):
+    values = pd.Series([1, 2, None], dtype=dtype)
+    result = preprocess(tmp_path, values, missing_strategy=strategy)
+    assert result.tolist() == [1, 2, 1.5]
+
+
 def test_boolean_column_uses_mode(tmp_path):
     values = pd.Series([True, False, True, None], dtype="boolean")
     result = preprocess(tmp_path, values, missing_strategy="mean")
